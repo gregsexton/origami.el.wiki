@@ -41,7 +41,7 @@ Mapping this to =z f= for example (to keep it in line with other evil folding op
 
 *** Sample configuration
 
-With =use-package=, =evil= and =general.el=, that allows =origami.el= to be loaded in all modes derived from =prog-mode=, and, as a *bonus*, with =<tab>= acting as a fold toggling key *only* if cursor is on a fold header line:
+With =use-package=, =evil= and =general.el= (!), the configuration below allows =origami.el= to be loaded in all modes derived from =prog-mode=, and, as a *bonus*, with =<tab>= acting as a fold toggling key *only* if cursor is on a fold header line:
 
 #+begin_src emacs_lisp
 (use-package origami
