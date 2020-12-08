@@ -1,4 +1,4 @@
-*** Origami - Evil operator example (for the triple braces parser)
+*** Evil operator example (for the triple braces parser)
 
 This example assumes you have =origami= configured for explicit folding (not syntax-based), a la Vim, using the /triple braces/ parser ("{{{ ... }}}").
 
