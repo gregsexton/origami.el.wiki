@@ -1,0 +1,95 @@
+*** Origami - Evil operator example (for the triple braces parser)
+
+This example assumes you have =origami= configured for explicit folding (not syntax-based), a la Vim, using the /triple braces/ parser ("{{{ ... }}}").
+
+#+begin_src emacs_lisp
+  (evil-define-operator my:evil-origami-create-fold-operator(beg end type)
+    (interactive "<R>")
+    :type 'line
+    (let* ((fold-comment (read-string "Fold text: " "fold"))
+           (triple-braces-start (make-string 3 ?\{))
+           (triple-braces-end (make-string 3 ?\}))
+           (c-start (if (or
+                         (equal major-mode 'emacs-lisp-mode)
+                         (equal major-mode 'lisp-interaction-mode))
+                        ";;;"
+                      comment-start))
+           (fold-start-before
+            (format "%s%s--- " c-start comment-padding))
+           (fold-start-after
+            (format "%-16s --- %s%s"
+                    fold-comment triple-braces-start comment-end))
+           (fold-end
+            (format "%s%s%s%s"
+                    c-start comment-padding triple-braces-end comment-end)))
+      (goto-char end)
+      (end-of-line)
+      (if (equal (point) (line-beginning-position))
+          (progn (insert fold-end) (newline-and-indent))
+        (newline-and-indent) (insert fold-end))
+      (goto-char beg)
+      (beginning-of-line)
+      (open-line 1)
+      (insert fold-start-before)
+      (save-excursion (insert fold-start-after))
+      (message "Press R (evil *replace* state) to change fold name")))
+#+end_src
+
+Mapping this to =z f= for example (to keep it in line with other evil folding operations) in evil's =normal= state (for the modes where =origami.el= is loaded), allows one to create a fold from a region selected either visually, or with any Vim-like text object/motion. A usual case would be to visually select a region and press =z f=, but one can also do =z f f= or =z f z f= to act on the current line, or  =z f i p= to fold a paragraph. The operator is interactive, asking for a fold name, and also at the end places the cursor on the start of the fold name, allowing for a(nother) renaming. A message suggests the simplest Vim-like way: press R to replace the text, and keep the alignment.
+
+-----
+
+*** Sample configuration
+
+With =use-package=, =evil= and =general.el=, that allows =origami.el= to be loaded in all modes derived from =prog-mode=, and, as a *bonus*, with =<tab>= acting as a fold toggling key *only* if cursor is on a fold header line:
+
+#+begin_src emacs_lisp
+(use-package origami
+  :config
+  (setq origami-show-fold-header t)     ;highlight fold headers
+  (defun my:origami-fold-start-line-p ()
+    (equal (line-number-at-pos
+            (save-excursion
+              (origami-previous-fold
+               (current-buffer) (line-end-position))))
+           (line-number-at-pos (point))))
+  (defun my:origami-settings ()
+    (general-nmap :keymaps 'local
+      ;; enhance folds toggling
+      "<tab>" (general-predicate-dispatch nil ;override only on fold start line
+                (my:origami-fold-start-line-p) #'origami-forward-toggle-node)
+      "z a" #'origami-forward-toggle-node
+      "z f" #'my:evil-origami-create-fold-operator
+      ;; map extra evil-fold keys
+      "[ z" #'origami-previous-fold
+      "] z" #'origami-next-fold
+      "z j" #'origami-forward-fold-same-level
+      "z k" #'origami-backward-fold-same-level)
+    ;; explicit folds only
+    (setq-local origami-fold-style 'triple-braces)
+    (origami-mode)
+    (origami-close-all-nodes (current-buffer)))
+  :hook (prog-mode . my:origami-settings))
+#+end_src
+
+*** Output example
+
+How does it look? In =emacs lisp=, like this:
+
+#+begin_src emacs_lisp
+;;; --- folding text   --- {{{
+<code>
+;;; }}}
+#+end_src
+
+In C, it would look like:
+
+#+begin_src c
+/* --- folding text   --- {{{ */
+<code>
+/* }}} */
+
+#+end_src
+
+
+Original author: VanLaser
